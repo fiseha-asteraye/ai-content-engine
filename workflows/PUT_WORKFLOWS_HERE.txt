@@ -1,0 +1,7 @@
+Put the exported n8n workflow files here, named:
+- topic-finder.json
+- content-engine-main.json
+- reddit-ideas.json
+- error-alerts.json
+
+Before uploading, replace your Google Sheet ID, Drive folder ID, Telegram chat ID and LinkedIn person ID with placeholders (YOUR_SHEET_ID, YOUR_DRIVE_FOLDER_ID, YOUR_TELEGRAM_CHAT_ID, YOUR_LINKEDIN_PERSON_ID).
