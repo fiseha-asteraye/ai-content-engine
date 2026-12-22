@@ -1,6 +1,6 @@
 # AI Content Engine (n8n + Claude)
 
-An automated social media content system built with **n8n**. It finds trending topics, writes on-brand posts for several platforms with **Claude**, creates a matching image, asks a human for approval on **Telegram**, and publishes to **LinkedIn**. A second workflow delivers daily **Reddit** post ideas from different fields.
+An automated social media content system built with **n8n**. It finds trending topics, writes on-brand posts for several platforms with **Claude**, creates a matching image, asks a human for approval on **Telegram**, and publishes to **LinkedIn**. A second workflow delivers up to 6 daily **Reddit** post drafts from different fields, written to start discussions.
 
 Built by **Fiseha Asteraye** ([HubX Digital](#about)) as a real working system for the agency's own brand, in December 2026.
 
@@ -24,7 +24,7 @@ Built by **Fiseha Asteraye** ([HubX Digital](#about)) as a real working system f
 |---|---|---|
 | `workflows/topic-finder.json` | Mon & Thu, 7:00 | Collects news and adds 3 new topics to the Sheet |
 | `workflows/content-engine-main.json` | Mon-Fri, 9:00 | Writes, illustrates, gets approval and publishes 1 post per day |
-| `workflows/reddit-ideas.json` | Daily, 8:00 | Sends 3-5 Reddit drafts from different fields (tech, science, business, AI) for manual posting |
+| `workflows/reddit-ideas.json` | Daily, 8:00 | Reads 6 news feeds (AI, tech, science, business, pop culture, entertainment) and sends up to 6 Reddit drafts from different fields for manual posting |
 | `workflows/error-alerts.json` | On error | Telegram alert when any workflow fails |
 
 ### Architecture
@@ -46,6 +46,7 @@ Topic Finder ──adds rows (New)──▶ Google Sheet ──reads 1 New row�
 
 - **Structured output:** Claude returns named fields (`linkedin_post`, `x_post`, `instagram_caption`, `reddit_post`, `image_prompt`) through n8n's Structured Output Parser, so each piece lands in its own Sheet column.
 - **Brand voice in the system prompt:** role, audience, tone, "sound human" rules, a banned-phrase list and per-platform rules. It also has an honesty rule: no invented clients, stories or statistics.
+- **Code-node JSON parsing:** for long multi-draft answers, Claude returns raw JSON and a small JavaScript Code node parses it into one item per draft (more reliable than the parser for long outputs).
 - **Deduplication:** the "Remove Items Processed in Previous Executions" node remembers article links, so topics never repeat.
 - **Human-in-the-loop:** Telegram "send and wait" with in-chat approval, restricted to one approver ID.
 - **Loop Over Items (batch size 1):** drafts are approved one at a time, so each answer matches the right post.
@@ -96,7 +97,21 @@ Step-by-step build reports (what was built each day, why, every node's settings,
 
 ## Screenshots
 
-See [`screenshots/`](screenshots/).
+**Content Engine**
+
+![Content Engine workflow](screenshots/content-engine-canvas.png)
+
+**Topic Finder**
+
+![Topic Finder workflow](screenshots/topic-finder-canvas.png)
+
+**Reddit Ideas**
+
+![Reddit Ideas workflow](screenshots/reddit-ideas-canvas.png)
+
+**Error Alerts**
+
+![Error Alerts workflow](screenshots/error-alerts-canvas.png)
 
 ## About
 
