@@ -1,0 +1,636 @@
+{
+  "name": "HubX | Content Engine | Topic Finder",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -96
+      ],
+      "id": "b74ade5f-cf02-480c-91ec-2e302e7fde00",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://www.socialmediatoday.com/feeds/news/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        272,
+        64
+      ],
+      "id": "a60adc4e-d94f-4f7e-8a40-6400656fe84b",
+      "name": "RSS - Social Media Today"
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.npr.org/1006/rss.xml",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        272,
+        192
+      ],
+      "id": "b90d2bfb-8b66-4920-b55c-e1d2623165fd",
+      "name": "RSS - HubSpot"
+    },
+    {
+      "parameters": {
+        "url": "https://www.marketingdive.com/feeds/news/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        272,
+        -48
+      ],
+      "id": "01631665-c837-45be-99c4-d0105982351c",
+      "name": "RSS - Marketing Dive"
+    },
+    {
+      "parameters": {
+        "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        272,
+        -176
+      ],
+      "id": "867e904c-4f54-4e0c-841f-d66cc7e8e95b",
+      "name": "RSS - MIT Tech Review AI"
+    },
+    {
+      "parameters": {
+        "numberInputs": 4
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        624,
+        -32
+      ],
+      "id": "259f9260-6ce4-4a75-8987-4262b1f3a169",
+      "name": "All Articles"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "9de13ec5-32b5-4bec-83e2-4d50d27b9f82",
+              "leftValue": "={{ new Date($json.isoDate || $json.pubDate).toISOString() }}",
+              "rightValue": "={{ $now.minus({ days: 3 }).toISO() }} ",
+              "operator": {
+                "type": "dateTime",
+                "operation": "after"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        848,
+        0
+      ],
+      "id": "1dce0ddb-6d26-4fc4-92d7-31935e5f462b",
+      "name": "Last 3 Days"
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.link }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1072,
+        0
+      ],
+      "id": "5fa9c48e-7b29-4ca4-a453-563ca29bd255",
+      "name": "New Articles"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "title"
+            },
+            {
+              "fieldToAggregate": "link"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "d55f8be8-084f-4adb-bd71-74f10ba18de2",
+      "name": "Combine Articles"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-haiku-5-5",
+          "mode": "list",
+          "cachedResultName": "Claude Haiku 5.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        1360,
+        208
+      ],
+      "id": "9143d8f7-356b-42bc-9274-637968802862",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"topics\": [\n    {\n      \"topic\": \"text\",\n      \"pillar\": \"text\",\n      \"source_url\": \"text\",\n      \"reason\": \"text\"\n    }\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1600,
+        208
+      ],
+      "id": "cab20016-113b-4904-a5d0-6123b0cd6122",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Here are today's articles (title | link):\n{{ $json.title.map((t, i) => (i + 1) + '. ' + t + ' | ' + $json.link[i]).join('\\n') }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are the content strategist for HubX Digital, an international agency offering branding, AI automation, online reputation management and digital marketing.  Our audience: business owners, startup founders and personal brands worldwide.  From the list of articles, choose the 3 that would inspire the most useful social media posts for our audience.  Rules: - Prefer practical lessons a business owner can act on. - Skip funding rounds, stock news, politics, lawsuits and pure product announcements with no lesson. - Choose 3 different articles, ideally from different content pillars. - For each one, write a fresh post topic (one sentence, under 15 words) that gives our own angle for business owners. Do not copy the headline. - pillar must be exactly one of: Branding, AI Automation, Online Reputation, Digital Marketing, Social Media. - source_url must be the exact link from the list. - reason: one short sentence on why this is useful for our audience.  Return only the JSON requested."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1472,
+        0
+      ],
+      "id": "a3f2a4c1-7b58-4754-84ce-a79fa9e89b93",
+      "name": "Pick Best Topics"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output.topics",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1808,
+        16
+      ],
+      "id": "e1023095-f2c2-413c-bd8c-d83c11d5f481",
+      "name": "One Topic Per Item"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "HubX Content Calendar",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1842018039,
+          "mode": "list",
+          "cachedResultName": "Posts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit#gid=1842018039"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ $now.toFormat('yyMMddHHmm') }}{{ $itemIndex + 1 }}",
+            "Date Added": "={{ $now.toFormat('yyyy-MM-dd') }}",
+            "Topic": "={{ $json.topic }}",
+            "Pillar": "={{ $json.pillar }}",
+            "Source": "=RSS: {{ $json.source_url }}",
+            "Status": "=New"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date Added",
+              "displayName": "Date Added",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Topic",
+              "displayName": "Topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Pillar",
+              "displayName": "Pillar",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "LinkedIn Post",
+              "displayName": "LinkedIn Post",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "X Post",
+              "displayName": "X Post",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Instagram Caption",
+              "displayName": "Instagram Caption",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Image Prompt",
+              "displayName": "Image Prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Image URL",
+              "displayName": "Image URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Feedback",
+              "displayName": "Feedback",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Publish Date",
+              "displayName": "Publish Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Post URL",
+              "displayName": "Post URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1984,
+        16
+      ],
+      "id": "9f77e4ef-5804-4e6e-86b5-d5dcf0b4e834",
+      "name": "Add Topics to Sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -48,
+        64
+      ],
+      "id": "3fd6e556-df7a-472c-805d-dec55e38d168",
+      "name": "Mon & Thu 7:00"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "RSS - Social Media Today",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS - HubSpot",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS - Marketing Dive",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS - MIT Tech Review AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS - MIT Tech Review AI": {
+      "main": [
+        [
+          {
+            "node": "All Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS - Marketing Dive": {
+      "main": [
+        [
+          {
+            "node": "All Articles",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "RSS - Social Media Today": {
+      "main": [
+        [
+          {
+            "node": "All Articles",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "RSS - HubSpot": {
+      "main": [
+        [
+          {
+            "node": "All Articles",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "All Articles": {
+      "main": [
+        [
+          {
+            "node": "Last 3 Days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Last 3 Days": {
+      "main": [
+        [
+          {
+            "node": "New Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New Articles": {
+      "main": [
+        [
+          {
+            "node": "Combine Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Articles": {
+      "main": [
+        [
+          {
+            "node": "Pick Best Topics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Pick Best Topics",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Pick Best Topics",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Best Topics": {
+      "main": [
+        [
+          {
+            "node": "One Topic Per Item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Topic Per Item": {
+      "main": [
+        [
+          {
+            "node": "Add Topics to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mon & Thu 7:00": {
+      "main": [
+        [
+          {
+            "node": "RSS - MIT Tech Review AI",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS - Marketing Dive",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS - Social Media Today",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS - HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Africa/Addis_Ababa",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "errorWorkflow": "YOUR_ERROR_WORKFLOW_ID"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "tags": []
+}

@@ -1,0 +1,668 @@
+{
+  "name": "HubX | Reddit Ideas",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        -48
+      ],
+      "id": "f7e213eb-db3c-4ea6-9d3f-9336b5d27aa9",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        272,
+        -288
+      ],
+      "id": "a8a15fcf-76b8-4578-9260-3938a0d0b11b",
+      "name": "RSS - MIT Tech Review AI",
+      "retryOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "numberInputs": 6
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        624,
+        0
+      ],
+      "id": "03e3dca2-a14a-47e9-9345-d17a0011ea77",
+      "name": "All Articles"
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.link }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1072,
+        0
+      ],
+      "id": "a1b56a95-441d-43f3-aeb4-7ef3cd647fae",
+      "name": "New Articles"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "title"
+            },
+            {
+              "fieldToAggregate": "link"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "d38394e0-a461-4f46-aa36-c50131ac68ff",
+      "name": "Combine Articles"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-haiku-5-5",
+          "mode": "list",
+          "cachedResultName": "Claude Haiku 5.5"
+        },
+        "options": {
+          "maxTokensToSample": 8000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        1360,
+        208
+      ],
+      "id": "cd1b440d-ad48-4bc6-a59a-38868a1a069a",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://www.sciencedaily.com/rss/top/science.xml",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        272,
+        -32
+      ],
+      "id": "e1d8e778-a62e-46ea-b1d7-b85eb46fe2f3",
+      "name": "RSS - ScienceDaily",
+      "retryOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://blog.hubspot.com/marketing/rss.xml",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        272,
+        96
+      ],
+      "id": "71ec3678-fb2f-439e-965e-3178dc457ca2",
+      "name": "RSS - NPR Business",
+      "retryOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -48,
+        96
+      ],
+      "id": "4f60177c-3f8b-4e0e-9e3c-51eb46e310e0",
+      "name": "Every Day 8:00"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "9de13ec5-32b5-4bec-83e2-4d50d27b9f82",
+              "leftValue": "={{ new Date($json.isoDate || $json.pubDate).toISOString() }}",
+              "rightValue": "={{ $now.minus({ days: 2 }).toISO() }} ",
+              "operator": {
+                "type": "dateTime",
+                "operation": "after"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        848,
+        0
+      ],
+      "id": "6b56e402-0f75-46e8-a9d8-7e5dc105825a",
+      "name": "Last 2 Days"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Here are today's fresh articles (title | link). Pick the 6 best ones for Reddit and write the drafts following your rules:\n\n{{ $json.title.map((t, i) => (i + 1) + '. ' + t + ' | ' + $json.link[i]).join('\\n') }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You write Reddit post drafts for an individual Reddit user whose goal is to earn upvotes and start lively discussions.  From the list of today's articles, choose 6 articles from DIFFERENT fields (or fewer if there are not enough suitable articles, but at least 1). Fields can be, for example, tech, science, business, AI, careers, productivity or entertainment. Each draft must be about a different field. Include at most 2 entertainment drafts (celebrity, film, TV, music, musicals, wrestling and gaming all count as entertainment). The other drafts must come from tech, science, business, AI, careers or productivity. Prefer the freshest and most talked-about stories.  Rules for every draft: - title: under 100 characters. Lead with the single most interesting or surprising fact. Short and natural, like a real user wrote it: a sharp question, a surprising fact or a practical takeaway. No clickbait, no ALL CAPS. - body: 60-150 words. Casual, clear, neutral language, like a regular community member. The first sentence must make the reader want to read the rest. Explain the news simply and add one useful insight or angle. End with an open question that invites people to share their view or experience. - Engagement: every draft must be written to start a lively discussion and earn upvotes.   * Pick an angle people care about personally: their money, time, work, health, favorite shows or everyday life.   * Include one point people can reasonably agree or disagree with, so they want to share their own opinion (but no rage bait, insults or culture-war topics).   * Make the closing question easy to answer from personal experience, for example \"Have you...\", \"Would you...\", \"What's your take on...\".   * Keep the tone curious and friendly, never preachy, so readers feel invited, not lectured. - No hashtags, no emojis, no links in the body, no sales language, no mention of any company offering services. - Never mention the writer's country, city or origin. - Do not invent personal stories, experiences or results. - Celebrity and entertainment drafts: stick to the facts in the article. No rumors, no speculation about private lives, no insults or mocking. - Avoid political topics, culture-war topics and anything about violence or tragedy. - field: one or two words naming the field. - subreddits: 1-3 large, active, relevant subreddits, written like \"r/technology, r/Futurology\". For entertainment, consider r/entertainment, r/popculturechat, r/movies, r/television or r/Music. If the best subreddit only accepts news links, add \"(link post, use the original headline)\". - source_url: the exact link from the list.  Return ONLY a raw JSON object in exactly this shape, with \"drafts\" as the top-level key. Do not wrap it in any other key such as \"output\", and do not use code fences or add any text before or after it: {\"drafts\":[{\"field\":\"...\",\"title\":\"...\",\"body\":\"...\",\"subreddits\":\"...\",\"source_url\":\"...\"}]}"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1472,
+        0
+      ],
+      "id": "e30d9501-885d-4235-8673-1c846457e908",
+      "name": "Write Reddit Drafts"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ (() => { const d = $json; const e = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); return `🟠 <b>REDDIT IDEA: ${e(d['Field'])}</b>\nPost in: ${e(d['Suggested Subreddits'])}\n\n<b>TITLE:</b>\n${e(d['Title'])}\n\n<b>BODY:</b>\n${e(d['Body'])}\n\nSource: ${e(d['Source'])}`; })() }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2208,
+        16
+      ],
+      "id": "e3ac150d-c33f-406f-aff6-b3bd01dab017",
+      "name": "Send Reddit Idea",
+      "webhookId": "2e9c1fb9-ebcc-479e-b515-88392bb24329",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://news.ycombinator.com/rss",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        272,
+        -160
+      ],
+      "id": "cb03b883-03a1-4d53-b742-136b35ecf0e1",
+      "name": "RSS - Ycombinator ",
+      "retryOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.npr.org/1048/rss.xml",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        272,
+        224
+      ],
+      "id": "9d8f04df-0451-4cf8-ba93-859d15b4c79e",
+      "name": "RSS - NPR Pop Culture",
+      "retryOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=en-US&gl=US&ceid=US:en",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        272,
+        352
+      ],
+      "id": "7e129ef8-d62e-47d3-a3d0-2a1b3cc88220",
+      "name": "RSS - Google News Entertainment",
+      "retryOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $input.first().json.text || '';\nconst match = text.match(/\\{[\\s\\S]*\\}/);\nif (!match) throw new Error('No JSON found in Claude answer');\nconst data = JSON.parse(match[0]);\nconst drafts = data.drafts || (data.output && data.output.drafts) || [];\nreturn drafts.map(d => ({ json: d }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1824,
+        0
+      ],
+      "id": "efa15344-8ab8-491b-a46e-6d2b42190db4",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "HubX Content Calendar",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1440437791,
+          "mode": "list",
+          "cachedResultName": "Reddit Ideas",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit#gid=1440437791"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Source": "={{ $json.source_url }}",
+            "Status": "=Ready",
+            "Date": "={{ $now.setZone('Africa/Addis_Ababa').toFormat('yyyy-MM-dd') }}",
+            "Field": "={{ $json.field }}",
+            "Title": "={{ $json.title }}",
+            "Body": "={{ $json.body }}",
+            "Suggested Subreddits": "={{ $json.subreddits }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Field",
+              "displayName": "Field",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Body",
+              "displayName": "Body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Suggested Subreddits",
+              "displayName": "Suggested Subreddits",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1984,
+        16
+      ],
+      "id": "553cce4b-1bf7-47c3-ba3a-f9b321c6400c",
+      "name": "One Draft Per Item",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "RSS - ScienceDaily",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS - NPR Business",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS - Ycombinator ",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS - MIT Tech Review AI",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS - NPR Pop Culture",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS - Google News Entertainment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS - MIT Tech Review AI": {
+      "main": [
+        [
+          {
+            "node": "All Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "All Articles": {
+      "main": [
+        [
+          {
+            "node": "Last 2 Days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New Articles": {
+      "main": [
+        [
+          {
+            "node": "Combine Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Articles": {
+      "main": [
+        [
+          {
+            "node": "Write Reddit Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Reddit Drafts",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS - ScienceDaily": {
+      "main": [
+        [
+          {
+            "node": "All Articles",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "RSS - NPR Business": {
+      "main": [
+        [
+          {
+            "node": "All Articles",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Every Day 8:00": {
+      "main": [
+        [
+          {
+            "node": "RSS - MIT Tech Review AI",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS - Ycombinator ",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS - ScienceDaily",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS - NPR Business",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS - NPR Pop Culture",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS - Google News Entertainment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Last 2 Days": {
+      "main": [
+        [
+          {
+            "node": "New Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Reddit Drafts": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS - Ycombinator ": {
+      "main": [
+        [
+          {
+            "node": "All Articles",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "RSS - NPR Pop Culture": {
+      "main": [
+        [
+          {
+            "node": "All Articles",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "RSS - Google News Entertainment": {
+      "main": [
+        [
+          {
+            "node": "All Articles",
+            "type": "main",
+            "index": 5
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "One Draft Per Item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Draft Per Item": {
+      "main": [
+        [
+          {
+            "node": "Send Reddit Idea",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Africa/Addis_Ababa",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "errorWorkflow": "YOUR_ERROR_WORKFLOW_ID"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "tags": []
+}
